@@ -1,0 +1,2351 @@
+<!DOCTYPE html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#020617" id="themeColorMeta" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="AI 사용량" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>AI 사용량 대시보드 — Gemini · Claude · ChatGPT</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --bg-elev: #ffffff;
+      --bg-subtle: #f1f5f9;
+      --bg-input: #ffffff;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-muted: #64748b;
+      --text-soft: #94a3b8;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+      --accent-soft: rgba(79, 70, 229, 0.1);
+      --accent-border: rgba(79, 70, 229, 0.28);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.12);
+      --green-text: #047857;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-text: #b45309;
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.12);
+      --red-text: #be123c;
+      --blue: #3b82f6;
+      --claude: #d97706;
+      --gpt: #10b981;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-lg: 0 20px 40px rgba(15, 23, 42, 0.18);
+      --header-bg: rgba(255, 255, 255, 0.88);
+      --grid-line: rgba(148, 163, 184, 0.25);
+    }
+
+    html[data-theme="dark"] {
+      --bg: #020617;
+      --bg-elev: #0f172a;
+      --bg-subtle: #0b1224;
+      --bg-input: #020617;
+      --border: #1e293b;
+      --border-strong: #334155;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --text-soft: #64748b;
+      --accent: #6366f1;
+      --accent-hover: #818cf8;
+      --accent-soft: rgba(99, 102, 241, 0.16);
+      --accent-border: rgba(99, 102, 241, 0.35);
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.16);
+      --green-text: #34d399;
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.16);
+      --amber-text: #fbbf24;
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.16);
+      --red-text: #fb7185;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-lg: 0 24px 48px rgba(0, 0, 0, 0.65);
+      --header-bg: rgba(2, 6, 23, 0.88);
+      --grid-line: rgba(148, 163, 184, 0.12);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Segoe UI', Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    button, input, select {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      padding: 0;
+    }
+
+    a { color: inherit; text-decoration: none; }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .tnum { font-variant-numeric: tabular-nums; }
+    .hidden { display: none !important; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+    /* Layout */
+    .container {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 0 16px;
+    }
+
+    /* Header */
+    .site-header {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: var(--header-bg);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-inner {
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .brand-logo {
+      width: 36px;
+      height: 36px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, #6366f1, #3b82f6 55%, #10b981);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      flex-shrink: 0;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+    }
+    .brand-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .brand-sub {
+      margin: 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .badge-demo {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    /* Segmented control */
+    .seg-group {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .seg-btn {
+      padding: 5px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .seg-btn:hover { color: var(--text); }
+    .seg-btn.active {
+      background: var(--bg-elev);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    .mobile-mode-bar {
+      display: none;
+      padding: 0 16px 10px;
+    }
+    .mobile-mode-bar .seg-group { width: 100%; }
+    .mobile-mode-bar .seg-btn { flex: 1; text-align: center; }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      transition: background-color 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { background: var(--border); }
+    .btn-accent {
+      background: var(--accent-soft);
+      border-color: var(--accent-border);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: rgba(99, 102, 241, 0.24); }
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-danger-soft {
+      background: var(--red-soft);
+      border-color: transparent;
+      color: var(--red-text);
+    }
+    .btn-danger-soft:hover { background: rgba(244, 63, 94, 0.22); }
+    .btn-danger {
+      background: var(--red);
+      border-color: var(--red);
+      color: #fff;
+    }
+    .btn-danger:hover { opacity: 0.9; }
+    .btn-icon {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+    }
+    .btn-xs {
+      padding: 4px 8px;
+      font-size: 11px;
+      border-radius: 7px;
+    }
+
+    /* Main spacing */
+    main {
+      padding-top: 20px;
+      padding-bottom: 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Banners */
+    .banner {
+      border-radius: 14px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .banner-body {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      color: var(--text-muted);
+      line-height: 1.55;
+    }
+    .banner-body strong { color: var(--text); }
+    .banner code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      padding: 1px 5px;
+      border-radius: 5px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .link-btn {
+      color: var(--accent);
+      font-weight: 600;
+      font-size: inherit;
+      margin-left: 4px;
+    }
+    .link-btn:hover { text-decoration: underline; }
+
+    .alert-strip {
+      border-radius: 14px;
+      padding: 12px 16px;
+      background: var(--red-soft);
+      border: 1px solid rgba(244, 63, 94, 0.35);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--red-text);
+    }
+    .alert-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--red);
+      flex-shrink: 0;
+      animation: pulseSoft 1.8s infinite;
+    }
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.9); }
+    }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .kpi-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .kpi-val-row {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+    .kpi-val {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+    .kpi-sub {
+      margin: 4px 0 0;
+      font-size: 11px;
+      color: var(--text-soft);
+    }
+
+    /* Section Header */
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .section-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .legend-dot {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Service Cards Grid */
+    .services-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .service-card {
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 14px;
+      transition: border-color 0.2s ease;
+    }
+    .service-card.status-red { border-color: rgba(244, 63, 94, 0.55); }
+    .service-card.status-amber { border-color: rgba(245, 158, 11, 0.5); }
+
+    .svc-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .svc-id {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .svc-icon-box {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .svc-name-row {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+    .svc-name {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .svc-plan {
+      margin: 1px 0 0;
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .status-pill {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+    }
+    .pill-green { background: var(--green-soft); color: var(--green-text); border-color: rgba(16, 185, 129, 0.28); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber-text); border-color: rgba(245, 158, 11, 0.3); }
+    .pill-red { background: var(--red-soft); color: var(--red-text); border-color: rgba(244, 63, 94, 0.32); }
+
+    .svc-mode-toggle {
+      display: flex;
+      width: 100%;
+      padding: 3px;
+      border-radius: 9px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+    .svc-mode-toggle button {
+      flex: 1;
+      padding: 5px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: all 0.15s ease;
+    }
+    .svc-mode-toggle button.active {
+      background: var(--bg-elev);
+      color: var(--accent);
+      box-shadow: var(--shadow);
+    }
+
+    /* Gauge Box */
+    .gauge-box {
+      padding: 12px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      margin-bottom: 12px;
+    }
+    .gauge-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      margin-bottom: 8px;
+    }
+    .gauge-pct {
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .text-green { color: var(--green-text); }
+    .text-amber { color: var(--amber-text); }
+    .text-red { color: var(--red-text); }
+    .bg-green { background: var(--green); }
+    .bg-amber { background: var(--amber); }
+    .bg-red { background: var(--red); }
+
+    .battery-wrap {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 8px;
+    }
+    .battery-shell {
+      flex: 1;
+      display: flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 8px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border-strong);
+    }
+    .battery-cell {
+      height: 12px;
+      flex: 1;
+      border-radius: 3px;
+      background: var(--border);
+      transition: background-color 0.25s ease;
+    }
+    .battery-cell.bg-green { background: var(--green); }
+    .battery-cell.bg-amber { background: var(--amber); }
+    .battery-cell.bg-red { background: var(--red); }
+    .battery-cap {
+      width: 5px;
+      height: 14px;
+      border-radius: 0 3px 3px 0;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .gauge-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      gap: 8px;
+    }
+
+    /* Progress bar */
+    .bar-track {
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.3s ease, background-color 0.25s ease;
+    }
+
+    /* Range slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+    }
+    input[type="range"]::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #fff;
+      border: 2px solid var(--accent);
+      box-shadow: 0 1px 4px rgba(0, 0, 0, 0.28);
+      cursor: pointer;
+    }
+
+    .quick-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+    .quick-btns {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .token-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .token-box {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+    }
+    .token-label { font-size: 10px; color: var(--text-muted); }
+    .token-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+
+    .svc-links {
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 8px;
+    }
+    .svc-link-btn {
+      flex: 1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 10px;
+      border-radius: 9px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      color: var(--text);
+      transition: background-color 0.15s ease;
+      min-width: 0;
+    }
+    .svc-link-btn:hover { background: var(--border); }
+
+    /* Analytics + Logs Grid */
+    .bottom-grid {
+      display: grid;
+      grid-template-columns: 7fr 5fr;
+      gap: 18px;
+    }
+    .chart-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .chart-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .chart-wrap {
+      position: relative;
+      height: 280px;
+      width: 100%;
+    }
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      background: #0f172a;
+      color: #f8fafc;
+      border: 1px solid #334155;
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-size: 11px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      z-index: 10;
+      min-width: 135px;
+      transition: opacity 0.12s ease;
+    }
+    .chart-footer {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Quick Log Form */
+    .form-box {
+      padding: 14px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .field-label {
+      display: block;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .input {
+      width: 100%;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-input);
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+    .input:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px var(--accent-soft);
+    }
+    .note-submit-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Logs List */
+    .logs-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+    }
+    .filter-pill {
+      padding: 3px 8px;
+      border-radius: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+    .filter-pill.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .logs-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 250px;
+      overflow-y: auto;
+      padding-right: 4px;
+    }
+    .log-item {
+      padding: 10px 12px;
+      border-radius: 11px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .svc-tag {
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+    }
+    .tag-gemini { background: rgba(59, 130, 246, 0.16); color: #60a5fa; }
+    .tag-claude { background: rgba(217, 119, 6, 0.18); color: #fbbf24; }
+    .tag-chatgpt { background: rgba(16, 185, 129, 0.16); color: #34d399; }
+    html[data-theme="light"] .tag-gemini { color: #1d4ed8; }
+    html[data-theme="light"] .tag-claude { color: #b45309; }
+    html[data-theme="light"] .tag-chatgpt { color: #047857; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(2, 6, 23, 0.65);
+      backdrop-filter: blur(4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 460px;
+      background: var(--bg-elev);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
+      overflow: hidden;
+    }
+    .modal-panel.wide { max-width: 540px; }
+    .modal-panel.narrow { max-width: 380px; }
+    .modal-header {
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-header h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .modal-body {
+      padding: 18px;
+      max-height: 74vh;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+    }
+    .tabs-bar {
+      display: flex;
+      gap: 16px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .tab-btn {
+      padding: 11px 2px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border-bottom: 2px solid transparent;
+    }
+    .tab-btn.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+    .info-box {
+      padding: 13px;
+      border-radius: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+    .info-box strong { color: var(--text); }
+    .info-box.warn {
+      background: var(--amber-soft);
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+    .toast {
+      padding: 10px 14px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      background: var(--text);
+      color: var(--bg);
+      box-shadow: var(--shadow-lg);
+      opacity: 0;
+      transform: translateY(8px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast.warn { background: #d97706; color: #fff; }
+    .toast.error { background: #e11d48; color: #fff; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .services-grid { grid-template-columns: 1fr; }
+      .bottom-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 720px) {
+      .desktop-mode { display: none; }
+      .mobile-mode-bar { display: block; }
+      .brand-sub, .badge-demo, .hide-xs { display: none; }
+      .header-inner { height: 56px; }
+    }
+  
+    /* Android PWA safe-area & mobile touch target enhancements */
+    .site-header {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+    main {
+      padding-bottom: calc(36px + env(safe-area-inset-bottom, 0px));
+    }
+    @media (max-width: 720px) {
+      .btn { min-height: 38px; padding: 8px 12px; }
+      .btn-xs { min-height: 32px; padding: 5px 10px; font-size: 12px; }
+      .btn-icon { width: 38px; height: 38px; }
+      .seg-btn { min-height: 36px; font-size: 12.5px; }
+      .svc-mode-toggle button { min-height: 36px; font-size: 12px; }
+      .svc-link-btn { min-height: 38px; font-size: 12px; }
+      .input { min-height: 40px; font-size: 14px; }
+      input[type="range"] { height: 8px; }
+      input[type="range"]::-webkit-slider-thumb { width: 22px; height: 22px; }
+      input[type="range"]::-moz-range-thumb { width: 22px; height: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+        </div>
+        <div style="min-width:0">
+          <div class="brand-title-row">
+            <h1 class="truncate">AI 사용량 대시보드</h1>
+            <span id="demoBadge" class="badge-demo">데모 데이터</span>
+          </div>
+          <p class="brand-sub truncate">Gemini · Claude · ChatGPT 통합 한도 &amp; 토큰 모니터 (오프라인 지원)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="seg-group desktop-mode" role="group" aria-label="전체 모드 전환">
+          <button id="globalWebBtn" type="button" class="seg-btn">웹 구독</button>
+          <button id="globalApiBtn" type="button" class="seg-btn">API</button>
+        </div>
+
+        <button id="openSettingsBtn" type="button" class="btn" title="경고 임계값 및 데이터 설정">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+          <span class="hide-xs">경고</span>
+          <span id="headerThresholdVal" class="mono text-amber">20%</span>
+        </button>
+
+        <button id="pwaInstallBtn" type="button" class="btn btn-primary hidden" title="안드로이드 홈 화면에 앱 설치">앱 설치</button>
+        <button id="openTipsBtn" type="button" class="btn btn-accent">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+          <span class="hide-xs">앱처럼 쓰기 / 팁</span>
+          <span style="display:none" id="mobileTipsLabel">팁</span>
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" aria-label="다크/라이트 테마 전환" title="테마 전환">
+          <span id="themeIconWrap"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-mode-bar">
+      <div class="seg-group">
+        <button id="mobileGlobalWebBtn" type="button" class="seg-btn">전체: 웹 구독</button>
+        <button id="mobileGlobalApiBtn" type="button" class="seg-btn">전체: API</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- CORS / Honest Architecture Note -->
+    <section id="corsNoticeBanner" class="banner">
+      <div class="banner-body">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;margin-top:2px"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+        <div>
+          <strong>브라우저 보안(CORS) 안내:</strong>
+          웹 앱은 브라우저 보안 정책상 <code>claude.ai</code> · <code>chatgpt.com</code> · <code>gemini.google.com</code>의 로그인 세션을 자동 스크래핑할 수 없습니다. 대신 <strong>빠른 수동 기록(로컬 저장) + 리셋 카운트다운 + 비용 계산 + 공식 사용량 페이지 원클릭 이동</strong>을 한 화면에 통합했으며, 이 단일 HTML 파일은 <strong>오프라인(file://)</strong>에서도 바로 열립니다.
+          <button id="bannerTipsLink" type="button" class="link-btn">자동 연동 팁 보기 →</button>
+        </div>
+      </div>
+      <button id="dismissBannerBtn" type="button" class="btn btn-xs" aria-label="안내 닫기" title="닫기">✕</button>
+    </section>
+
+    <!-- Low Quota Alert Strip -->
+    <section id="alertStrip" class="alert-strip hidden">
+      <div class="alert-left">
+        <span class="pulse-dot"></span>
+        <span id="alertStripText"></span>
+      </div>
+      <button id="alertAdjustBtn" type="button" class="btn btn-xs btn-danger-soft">임계값 설정</button>
+    </section>
+
+    <!-- Summary KPIs -->
+    <section class="kpi-grid" aria-label="전체 요약 지표">
+      <div class="card">
+        <div class="kpi-top">
+          <span>평균 잔여 한도</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="10" x="2" y="7" rx="2"/><line x1="22" x2="22" y1="11" y2="13"/><path d="m11 7-3 5h4l-3 5"/></svg>
+        </div>
+        <div class="kpi-val-row">
+          <span id="kpiAvgRemain" class="kpi-val tnum">--%</span>
+          <span id="kpiAlertCount" style="font-size:12px;font-weight:600"></span>
+        </div>
+        <p class="kpi-sub">3개 서비스 현재 모드 기준</p>
+      </div>
+
+      <div class="card">
+        <div class="kpi-top">
+          <span>누적 API 예상 비용</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6366f1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>
+        </div>
+        <div class="kpi-val-row">
+          <span id="kpiTotalCost" class="kpi-val tnum">$0.00</span>
+        </div>
+        <p id="kpiTotalCostKrw" class="kpi-sub tnum">약 ₩0</p>
+      </div>
+
+      <div class="card">
+        <div class="kpi-top">
+          <span>총 API 토큰 사용</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#3b82f6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2M15 20v2M2 15h2M2 9h2M20 15h2M20 9h2M9 2v2M9 20v2"/></svg>
+        </div>
+        <div class="kpi-val-row">
+          <span id="kpiTotalTokens" class="kpi-val tnum">0M</span>
+        </div>
+        <p id="kpiTokenSplit" class="kpi-sub tnum">입력 0M · 출력 0M</p>
+      </div>
+
+      <div class="card">
+        <div class="kpi-top">
+          <span>가장 빠른 세션 리셋</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="10" x2="14" y1="2" y2="2"/><line x1="12" x2="15" y1="14" y2="11"/><circle cx="12" cy="14" r="8"/></svg>
+        </div>
+        <div class="kpi-val-row">
+          <span id="kpiNextReset" class="kpi-val mono">--:--:--</span>
+        </div>
+        <p id="kpiNextResetService" class="kpi-sub truncate">대기 중</p>
+      </div>
+    </section>
+
+    <!-- 3 Service Cards -->
+    <section aria-label="AI 서비스별 사용량 현황">
+      <div class="section-head">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+          서비스별 실시간 한도 &amp; 잔여량
+        </h2>
+        <div class="legend-inline">
+          <span class="legend-dot"><span class="dot bg-green"></span>양호</span>
+          <span class="legend-dot"><span class="dot bg-amber"></span>주의</span>
+          <span class="legend-dot"><span class="dot bg-red"></span>부족</span>
+        </div>
+      </div>
+      <div id="serviceCardsGrid" class="services-grid"></div>
+    </section>
+
+    <!-- Analytics & Quick Entry -->
+    <section class="bottom-grid">
+      <!-- Chart Panel -->
+      <div class="card" style="display:flex;flex-direction:column;">
+        <div class="chart-header">
+          <div>
+            <h2 class="section-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/></svg>
+              서비스별 사용량 추이
+            </h2>
+            <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted)">기록 추가 시 오늘/이번 주 그래프에 즉시 반영됩니다</p>
+          </div>
+          <div class="chart-controls">
+            <div class="seg-group">
+              <button id="chartDailyBtn" type="button" class="seg-btn">일간 (7일)</button>
+              <button id="chartWeeklyBtn" type="button" class="seg-btn">주간 (4주)</button>
+            </div>
+            <div class="seg-group">
+              <button id="metricMsgBtn" type="button" class="seg-btn">웹 메시지</button>
+              <button id="metricCostBtn" type="button" class="seg-btn">API 비용($)</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="chartWrap" class="chart-wrap">
+          <svg id="usageSvgChart" width="100%" height="100%" role="img" aria-label="서비스별 사용량 비교 막대 차트"></svg>
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+        </div>
+
+        <div class="chart-footer">
+          <span id="chartSampleNote">초기 샘플 데이터가 포함되어 있습니다. 자유롭게 수정하거나 초기화하세요.</span>
+          <div style="display:flex;gap:8px;">
+            <button id="resetDemoBtn" type="button" class="btn btn-xs">데모 복원</button>
+            <button id="clearAllBtn" type="button" class="btn btn-xs btn-danger-soft">전체 비우기</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick Log & Recent History -->
+      <div class="card" style="display:flex;flex-direction:column;">
+        <h2 class="section-title" style="margin-bottom:12px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M8 12h8"/><path d="M12 8v8"/></svg>
+          빠른 사용량 기록
+        </h2>
+
+        <form id="quickLogForm" class="form-box">
+          <div class="form-grid-2">
+            <div>
+              <label for="logService" class="field-label">서비스</label>
+              <select id="logService" class="input">
+                <option value="gemini">Gemini</option>
+                <option value="claude">Claude</option>
+                <option value="chatgpt">ChatGPT</option>
+              </select>
+            </div>
+            <div>
+              <label for="logMode" class="field-label">유형</label>
+              <select id="logMode" class="input">
+                <option value="web">웹 구독 (메시지)</option>
+                <option value="api">API (토큰/비용)</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="logWebFields">
+            <label for="logMessages" class="field-label">사용 메시지 / 프롬프트 수</label>
+            <input id="logMessages" type="number" min="1" max="500" value="5" class="input mono" />
+          </div>
+
+          <div id="logApiFields" class="hidden" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="form-grid-2">
+              <div>
+                <label for="logInputK" class="field-label">입력 토큰 (K)</label>
+                <input id="logInputK" type="number" min="0" step="1" value="50" class="input mono" />
+              </div>
+              <div>
+                <label for="logOutputK" class="field-label">출력 토큰 (K)</label>
+                <input id="logOutputK" type="number" min="0" step="1" value="15" class="input mono" />
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-muted);">
+              <span>예상 차감 비용:</span>
+              <span id="logCostPreview" class="mono" style="font-weight:700;color:var(--accent)">$0.21</span>
+            </div>
+          </div>
+
+          <div class="note-submit-row">
+            <input id="logNote" type="text" maxlength="60" placeholder="메모 (선택: 예) 코드 리뷰, 논문 요약" class="input" style="flex:1;" />
+            <button type="submit" class="btn btn-primary" style="flex-shrink:0;">기록 추가</button>
+          </div>
+        </form>
+
+        <div class="logs-head">
+          <span style="font-size:12px;font-weight:700;color:var(--text-muted)">최근 사용 기록</span>
+          <div id="logFilterGroup" class="filter-pills">
+            <button type="button" data-filter="all" class="filter-pill">전체</button>
+            <button type="button" data-filter="gemini" class="filter-pill">Gemini</button>
+            <button type="button" data-filter="claude" class="filter-pill">Claude</button>
+            <button type="button" data-filter="chatgpt" class="filter-pill">ChatGPT</button>
+          </div>
+        </div>
+
+        <div id="recentLogsList" class="logs-list"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Edit Service Modal -->
+  <div id="editModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3 id="editModalTitle">서비스 설정 수정</h3>
+        <button id="closeEditModal" type="button" class="btn btn-xs" aria-label="닫기">✕</button>
+      </div>
+      <form id="editServiceForm">
+        <div class="modal-body">
+          <input type="hidden" id="editServiceId" />
+          <div class="form-grid-2">
+            <div>
+              <label for="editPlanWeb" class="field-label">웹 구독 플랜명</label>
+              <input id="editPlanWeb" type="text" class="input" />
+            </div>
+            <div>
+              <label for="editPlanApi" class="field-label">API 모델명</label>
+              <input id="editPlanApi" type="text" class="input" />
+            </div>
+          </div>
+
+          <div class="form-box" style="margin:0;">
+            <div style="font-size:12px;font-weight:700;">웹 구독 한도 (세션 &amp; 주간)</div>
+            <div class="form-grid-2">
+              <div>
+                <label for="editSessionUsed" class="field-label">세션 사용량</label>
+                <input id="editSessionUsed" type="number" min="0" class="input mono" />
+              </div>
+              <div>
+                <label for="editSessionLimit" class="field-label">세션 최대 한도</label>
+                <input id="editSessionLimit" type="number" min="1" class="input mono" />
+              </div>
+              <div>
+                <label for="editWeeklyUsed" class="field-label">주간 사용량</label>
+                <input id="editWeeklyUsed" type="number" min="0" class="input mono" />
+              </div>
+              <div>
+                <label for="editWeeklyLimit" class="field-label">주간 최대 한도</label>
+                <input id="editWeeklyLimit" type="number" min="1" class="input mono" />
+              </div>
+            </div>
+            <div>
+              <label for="editSessionResetMins" class="field-label">다음 세션 리셋까지 남은 시간 (분)</label>
+              <input id="editSessionResetMins" type="number" min="1" max="1440" class="input mono" />
+            </div>
+          </div>
+
+          <div class="form-box" style="margin:0;">
+            <div style="font-size:12px;font-weight:700;">API 토큰 &amp; 크레딧 예산</div>
+            <div class="form-grid-2">
+              <div>
+                <label for="editInputTokensK" class="field-label">입력 토큰 (K)</label>
+                <input id="editInputTokensK" type="number" min="0" class="input mono" />
+              </div>
+              <div>
+                <label for="editOutputTokensK" class="field-label">출력 토큰 (K)</label>
+                <input id="editOutputTokensK" type="number" min="0" class="input mono" />
+              </div>
+              <div>
+                <label for="editInputPrice" class="field-label">입력 단가 ($/1M)</label>
+                <input id="editInputPrice" type="number" min="0" step="0.01" class="input mono" />
+              </div>
+              <div>
+                <label for="editOutputPrice" class="field-label">출력 단가 ($/1M)</label>
+                <input id="editOutputPrice" type="number" min="0" step="0.01" class="input mono" />
+              </div>
+            </div>
+            <div>
+              <label for="editCreditBudget" class="field-label">월 API 크레딧 / 예산 ($)</label>
+              <input id="editCreditBudget" type="number" min="1" step="1" class="input mono" />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="cancelEditModal" type="button" class="btn">취소</button>
+          <button type="submit" class="btn btn-primary">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="settingsModal" class="modal-backdrop hidden">
+    <div class="modal-panel">
+      <div class="modal-header">
+        <h3>경고 임계값 &amp; 환경 설정</h3>
+        <button id="closeSettingsModal" type="button" class="btn btn-xs" aria-label="닫기">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <label for="thresholdSlider" style="font-size:12px;font-weight:700;">부족 경고 임계값 (빨간색 표시)</label>
+            <span id="thresholdSliderValue" class="mono text-red" style="font-size:14px;font-weight:700;">20%</span>
+          </div>
+          <input id="thresholdSlider" type="range" min="5" max="50" step="5" value="20" />
+          <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--text-soft);margin-top:4px;">
+            <span>5%</span>
+            <span>주의 구간은 임계값의 2배 이하 자동 적용</span>
+            <span>50%</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="krwRateInput" class="field-label">환율 참고 기준 (1 USD → KRW)</label>
+          <input id="krwRateInput" type="number" min="800" max="3000" step="10" value="1400" class="input mono" />
+        </div>
+
+        <div style="padding-top:12px;border-top:1px solid var(--border);">
+          <div style="font-size:12px;font-weight:700;margin-bottom:8px;">로컬 데이터 관리 (localStorage)</div>
+          <div class="form-grid-2">
+            <button id="exportJsonBtn" type="button" class="btn">JSON 백업 복사</button>
+            <button id="reopenBannerBtn" type="button" class="btn">CORS 안내 다시 보기</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="saveSettingsBtn" type="button" class="btn btn-primary">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tips Modal -->
+  <div id="tipsModal" class="modal-backdrop hidden">
+    <div class="modal-panel wide">
+      <div class="modal-header">
+        <h3>앱처럼 쓰기 / 자동 연동 팁</h3>
+        <button id="closeTipsModal" type="button" class="btn btn-xs" aria-label="닫기">✕</button>
+      </div>
+      <div class="tabs-bar">
+        <button id="tipsTabInstall" type="button" class="tab-btn active">데스크톱·모바일 앱처럼 고정</button>
+        <button id="tipsTabAuto" type="button" class="tab-btn">자동 수집 / API 연동 가이드</button>
+      </div>
+      <div class="modal-body">
+        <div id="tipsPanelInstall" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="info-box">
+            <strong>Windows / macOS (Chrome · Edge)</strong><br />
+            이 파일(<code>ai-usage-dashboard.html</code>)을 브라우저로 연 뒤 우측 상단 메뉴(⋮) → <strong>저장 및 공유</strong> → <strong>바로가기 만들기</strong>에서 <strong>"창으로 열기"</strong>를 체크하면 주소창 없는 독립 앱 창으로 고정해 쓸 수 있습니다.
+          </div>
+          <div class="info-box">
+            <strong>오프라인 단일 파일 특징</strong><br />
+            외부 CDN 없이 모든 CSS·JavaScript·차트·아이콘이 이 파일 하나에 내장되어 있어 인터넷 연결이 없거나 <code>file://</code> 경로로 직접 열어도 깨짐 없이 동작하며, 입력한 데이터는 브라우저의 <code>localStorage</code>에 자동 저장됩니다.
+          </div>
+        </div>
+        <div id="tipsPanelAuto" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="info-box warn">
+            <strong>왜 웹 대시보드는 구독 세션을 자동 조회할 수 없나요?</strong><br />
+            브라우저의 동일 출처 정책(CORS)과 쿠키 격리 보안 때문에 일반 웹 페이지나 로컬 HTML 파일이 사용자의 <code>claude.ai</code>, <code>chatgpt.com</code>, <code>gemini.google.com</code> 로그인 세션에 접근하는 것은 원천 차단됩니다.
+          </div>
+          <div class="info-box">
+            <strong>완전 자동 세션 추적이 필요하다면?</strong><br />
+            웹 로그인 세션을 백그라운드에서 직접 읽어오려면 브라우저 밖에서 동작하는 <strong>네이티브 트레이/메뉴바 앱</strong>이 필요합니다. Windows에서는 <strong>Usage.day</strong>, macOS에서는 <strong>ai-usage-bar</strong> 같은 데스크톱 유틸리티를 추천하며, API 사용량은 각 서비스 공식 콘솔에서 확인하는 것이 가장 정확합니다.
+          </div>
+          <div class="info-box">
+            <strong>공식 사용량 확인 페이지</strong><br />
+            • Claude: <a href="https://claude.ai/settings/usage" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">claude.ai/settings/usage</a> / <a href="https://platform.claude.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">platform.claude.com</a><br />
+            • ChatGPT: <a href="https://chatgpt.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">chatgpt.com (설정 &gt; Usage)</a> / <a href="https://platform.openai.com/usage" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">platform.openai.com/usage</a><br />
+            • Gemini: <a href="https://aistudio.google.com/usage" target="_blank" rel="noopener noreferrer" style="color:var(--accent);text-decoration:underline;">aistudio.google.com/usage</a>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="okTipsModal" type="button" class="btn btn-primary">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- In-page Confirm Modal -->
+  <div id="confirmModal" class="modal-backdrop hidden">
+    <div class="modal-panel narrow">
+      <div class="modal-body" style="gap:10px;">
+        <h3 id="confirmTitle" style="margin:0;font-size:15px;">확인</h3>
+        <p id="confirmDesc" style="margin:0;font-size:12.5px;color:var(--text-muted);line-height:1.55;"></p>
+      </div>
+      <div class="modal-footer">
+        <button id="confirmCancelBtn" type="button" class="btn">취소</button>
+        <button id="confirmOkBtn" type="button" class="btn btn-danger">확인</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" class="toast-container"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'ai_usage_dashboard_offline_v1';
+
+      const BRAND_ICONS = {
+        gemini: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 2C12.8 7.2 16.8 11.2 22 12C16.8 12.8 12.8 16.8 12 22C11.2 16.8 7.2 12.8 2 12C7.2 11.2 11.2 7.2 12 2Z" fill="url(#gemG)"/><defs><linearGradient id="gemG" x1="2" y1="2" x2="22" y2="22"><stop stop-color="#3b82f6"/><stop offset="1" stop-color="#8b5cf6"/></linearGradient></defs></svg>',
+        claude: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 3L14.2 8.8L20 7L16.2 11.8L21 15.5L14.8 15.2L14 21L10.8 15.8L5 17.5L8.5 12.6L4 8.5L10.2 9L12 3Z" fill="#d97706"/></svg>',
+        chatgpt: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#10b981" stroke-width="2"/><path d="M12 6.5V17.5M7.2 9.2L16.8 14.8M16.8 9.2L7.2 14.8" stroke="#10b981" stroke-width="1.8" stroke-linecap="round"/></svg>'
+      };
+
+      const ICON_SUN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
+      const ICON_MOON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
+      const ICON_EXT = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;opacity:0.75"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>';
+      const ICON_GEAR = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-9"/><path d="M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>';
+      const ICON_TRASH = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+
+      const SERVICE_META = {
+        gemini: {
+          name: 'Gemini',
+          color: '#3b82f6',
+          tagCls: 'tag-gemini',
+          links: [
+            { label: 'AI Studio 사용량', url: 'https://aistudio.google.com/usage' },
+            { label: 'Gemini 웹', url: 'https://gemini.google.com' }
+          ]
+        },
+        claude: {
+          name: 'Claude',
+          color: '#d97706',
+          tagCls: 'tag-claude',
+          links: [
+            { label: '웹 사용량 설정', url: 'https://claude.ai/settings/usage' },
+            { label: 'Claude Console', url: 'https://platform.claude.com' }
+          ]
+        },
+        chatgpt: {
+          name: 'ChatGPT',
+          color: '#10b981',
+          tagCls: 'tag-chatgpt',
+          links: [
+            { label: 'ChatGPT (설정>Usage)', url: 'https://chatgpt.com' },
+            { label: 'OpenAI API Usage', url: 'https://platform.openai.com/usage' }
+          ]
+        }
+      };
+
+      function getRecentDayLabels() {
+        const days = ['일', '월', '화', '수', '목', '금', '토'];
+        const labels = [];
+        const now = new Date();
+        for (let i = 6; i >= 0; i--) {
+          const d = new Date(now);
+          d.setDate(now.getDate() - i);
+          labels.push(i === 0 ? '오늘' : `${d.getMonth() + 1}/${d.getDate()}(${days[d.getDay()]})`);
+        }
+        return labels;
+      }
+
+      function buildDemoState() {
+        const now = Date.now();
+        return {
+          theme: 'dark',
+          alertThreshold: 20,
+          krwRate: 1400,
+          bannerDismissed: false,
+          isDemoData: true,
+          chartRange: 'daily',
+          chartMetric: 'messages',
+          logFilter: 'all',
+          services: {
+            gemini: {
+              id: 'gemini', mode: 'web', planWeb: 'Google AI Pro', planApi: 'Gemini 2.5 Pro',
+              web: { sessionUsed: 34, sessionLimit: 100, sessionWindowHours: 5, sessionResetAt: now + (2 * 3600 + 42 * 60 + 18) * 1000, weeklyUsed: 245, weeklyLimit: 500, weeklyResetAt: now + (3 * 86400 + 6 * 3600) * 1000 },
+              api: { inputTokens: 1850000, outputTokens: 420000, inputPricePer1M: 1.25, outputPricePer1M: 10.00, creditBudget: 50.00 }
+            },
+            claude: {
+              id: 'claude', mode: 'web', planWeb: 'Claude Pro', planApi: 'Claude Sonnet 4',
+              web: { sessionUsed: 38, sessionLimit: 45, sessionWindowHours: 5, sessionResetAt: now + (1 * 3600 + 18 * 60 + 45) * 1000, weeklyUsed: 310, weeklyLimit: 400, weeklyResetAt: now + (2 * 86400 + 11 * 3600) * 1000 },
+              api: { inputTokens: 2400000, outputTokens: 780000, inputPricePer1M: 3.00, outputPricePer1M: 15.00, creditBudget: 25.00 }
+            },
+            chatgpt: {
+              id: 'chatgpt', mode: 'web', planWeb: 'ChatGPT Plus', planApi: 'GPT-4o / o3',
+              web: { sessionUsed: 54, sessionLimit: 80, sessionWindowHours: 3, sessionResetAt: now + (0 * 3600 + 54 * 60 + 12) * 1000, weeklyUsed: 185, weeklyLimit: 350, weeklyResetAt: now + (4 * 86400 + 2 * 3600) * 1000 },
+              api: { inputTokens: 1450000, outputTokens: 390000, inputPricePer1M: 2.50, outputPricePer1M: 10.00, creditBudget: 30.00 }
+            }
+          },
+          history: {
+            dailyLabels: getRecentDayLabels(),
+            dailyMessages: { gemini: [22, 31, 28, 40, 35, 29, 34], claude: [18, 25, 32, 29, 41, 30, 38], chatgpt: [26, 20, 34, 24, 28, 36, 54] },
+            dailyCost: { gemini: [0.85, 1.12, 0.94, 1.45, 1.10, 0.72, 0.95], claude: [2.40, 3.10, 2.85, 3.60, 2.90, 2.15, 2.90], chatgpt: [1.10, 0.95, 1.40, 1.25, 1.05, 1.30, 1.12] },
+            weeklyLabels: ['3주 전', '2주 전', '지난주', '이번 주'],
+            weeklyMessages: { gemini: [180, 210, 195, 245], claude: [220, 260, 290, 310], chatgpt: [165, 190, 175, 185] },
+            weeklyCost: { gemini: [5.4, 6.2, 5.8, 6.5], claude: [14.2, 16.5, 17.8, 18.9], chatgpt: [6.8, 7.1, 6.9, 7.5] }
+          },
+          logs: [
+            { id: 'log_1', ts: now - 14 * 60 * 1000, service: 'claude', mode: 'web', amount: 8, cost: 0, note: 'TypeScript API 클라이언트 리팩토링' },
+            { id: 'log_2', ts: now - 52 * 60 * 1000, service: 'chatgpt', mode: 'web', amount: 12, cost: 0, note: '주간 기획서 구조 브레인스토밍' },
+            { id: 'log_3', ts: now - 2 * 3600 * 1000, service: 'gemini', mode: 'api', inputK: 120, outputK: 28, cost: 0.43, note: '대용량 PDF 요약 배치 테스트' },
+            { id: 'log_4', ts: now - 4 * 3600 * 1000, service: 'claude', mode: 'api', inputK: 85, outputK: 22, cost: 0.59, note: 'SQL 쿼리 최적화 검토' },
+            { id: 'log_5', ts: now - 7 * 3600 * 1000, service: 'gemini', mode: 'web', amount: 10, cost: 0, note: '영문 기술 블로그 번역 및 요약' }
+          ]
+        };
+      }
+
+      function buildEmptyState(theme, threshold, rate) {
+        const now = Date.now();
+        return {
+          theme: theme || 'dark',
+          alertThreshold: threshold || 20,
+          krwRate: rate || 1400,
+          bannerDismissed: false,
+          isDemoData: false,
+          chartRange: 'daily',
+          chartMetric: 'messages',
+          logFilter: 'all',
+          services: {
+            gemini: { id: 'gemini', mode: 'web', planWeb: 'Google AI Pro', planApi: 'Gemini 2.5 Pro', web: { sessionUsed: 0, sessionLimit: 100, sessionWindowHours: 5, sessionResetAt: now + 5 * 3600 * 1000, weeklyUsed: 0, weeklyLimit: 500, weeklyResetAt: now + 7 * 86400 * 1000 }, api: { inputTokens: 0, outputTokens: 0, inputPricePer1M: 1.25, outputPricePer1M: 10.00, creditBudget: 50.00 } },
+            claude: { id: 'claude', mode: 'web', planWeb: 'Claude Pro', planApi: 'Claude Sonnet 4', web: { sessionUsed: 0, sessionLimit: 45, sessionWindowHours: 5, sessionResetAt: now + 5 * 3600 * 1000, weeklyUsed: 0, weeklyLimit: 400, weeklyResetAt: now + 7 * 86400 * 1000 }, api: { inputTokens: 0, outputTokens: 0, inputPricePer1M: 3.00, outputPricePer1M: 15.00, creditBudget: 25.00 } },
+            chatgpt: { id: 'chatgpt', mode: 'web', planWeb: 'ChatGPT Plus', planApi: 'GPT-4o / o3', web: { sessionUsed: 0, sessionLimit: 80, sessionWindowHours: 3, sessionResetAt: now + 3 * 3600 * 1000, weeklyUsed: 0, weeklyLimit: 350, weeklyResetAt: now + 7 * 86400 * 1000 }, api: { inputTokens: 0, outputTokens: 0, inputPricePer1M: 2.50, outputPricePer1M: 10.00, creditBudget: 30.00 } }
+          },
+          history: {
+            dailyLabels: getRecentDayLabels(),
+            dailyMessages: { gemini: [0,0,0,0,0,0,0], claude: [0,0,0,0,0,0,0], chatgpt: [0,0,0,0,0,0,0] },
+            dailyCost: { gemini: [0,0,0,0,0,0,0], claude: [0,0,0,0,0,0,0], chatgpt: [0,0,0,0,0,0,0] },
+            weeklyLabels: ['3주 전', '2주 전', '지난주', '이번 주'],
+            weeklyMessages: { gemini: [0,0,0,0], claude: [0,0,0,0], chatgpt: [0,0,0,0] },
+            weeklyCost: { gemini: [0,0,0,0], claude: [0,0,0,0], chatgpt: [0,0,0,0] }
+          },
+          logs: []
+        };
+      }
+
+      let state = null;
+      let countdownTimer = null;
+      let pendingConfirmAction = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.services && parsed.services.gemini && parsed.services.claude && parsed.services.chatgpt) {
+              return parsed;
+            }
+          }
+        } catch (e) { /* ignore */ }
+        return buildDemoState();
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* ignore */ }
+      }
+
+      function calcApiCost(api) {
+        return Math.max(0, ((api.inputTokens || 0) / 1e6) * (api.inputPricePer1M || 0) + ((api.outputTokens || 0) / 1e6) * (api.outputPricePer1M || 0));
+      }
+
+      function getRemainPct(svc) {
+        if (svc.mode === 'web') {
+          const lim = Math.max(1, svc.web.sessionLimit);
+          return Math.min(100, Math.max(0, ((lim - svc.web.sessionUsed) / lim) * 100));
+        }
+        const bud = Math.max(0.01, svc.api.creditBudget);
+        return Math.min(100, Math.max(0, ((bud - calcApiCost(svc.api)) / bud) * 100));
+      }
+
+      function getStatus(pct) {
+        const red = state.alertThreshold;
+        const amber = Math.min(60, Math.max(red + 15, red * 2));
+        if (pct <= red) return { key: 'red', label: '부족', textCls: 'text-red', bgCls: 'bg-red', pillCls: 'pill-red', cardCls: 'status-red' };
+        if (pct <= amber) return { key: 'amber', label: '주의', textCls: 'text-amber', bgCls: 'bg-amber', pillCls: 'pill-amber', cardCls: 'status-amber' };
+        return { key: 'green', label: '양호', textCls: 'text-green', bgCls: 'bg-green', pillCls: 'pill-green', cardCls: '' };
+      }
+
+      function fmtCountdown(ms) {
+        const diff = Math.max(0, ms - Date.now());
+        if (diff <= 0) return '리셋 완료';
+        const sec = Math.floor(diff / 1000);
+        const d = Math.floor(sec / 86400);
+        const h = Math.floor((sec % 86400) / 3600);
+        const m = Math.floor((sec % 3600) / 60);
+        const s = sec % 60;
+        const pad = n => String(n).padStart(2, '0');
+        return d > 0 ? `${d}일 ${h}시간` : `${pad(h)}:${pad(m)}:${pad(s)}`;
+      }
+
+      function fmtTokens(n) {
+        if (n >= 1e6) return `${(n / 1e6).toFixed(2)}M`;
+        if (n >= 1e3) return `${Math.round(n / 1e3)}K`;
+        return String(n);
+      }
+
+      function fmtRel(ts) {
+        const min = Math.floor((Date.now() - ts) / 60000);
+        if (min < 1) return '방금 전';
+        if (min < 60) return `${min}분 전`;
+        const hr = Math.floor(min / 60);
+        if (hr < 24) return `${hr}시간 전`;
+        return `${Math.floor(hr / 24)}일 전`;
+      }
+
+      function esc(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg, type) {
+        const box = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast' + (type ? ' ' + type : '');
+        el.textContent = msg;
+        box.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+        setTimeout(() => {
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 240);
+        }, 2500);
+      }
+
+      function applyTheme() {
+        document.documentElement.setAttribute('data-theme', state.theme);
+        document.getElementById('themeIconWrap').innerHTML = state.theme === 'dark' ? ICON_SUN : ICON_MOON;
+        const meta = document.getElementById('themeColorMeta');
+        if (meta) meta.setAttribute('content', state.theme === 'dark' ? '#020617' : '#ffffff');
+        renderChart();
+      }
+
+      function renderGlobalModes() {
+        const modes = ['gemini', 'claude', 'chatgpt'].map(id => state.services[id].mode);
+        const allWeb = modes.every(m => m === 'web');
+        const allApi = modes.every(m => m === 'api');
+        document.getElementById('globalWebBtn').classList.toggle('active', allWeb);
+        document.getElementById('globalApiBtn').classList.toggle('active', allApi);
+        document.getElementById('mobileGlobalWebBtn').classList.toggle('active', allWeb);
+        document.getElementById('mobileGlobalApiBtn').classList.toggle('active', allApi);
+      }
+
+      function renderSummary() {
+        const ids = ['gemini', 'claude', 'chatgpt'];
+        let sumPct = 0, totalCost = 0, totalIn = 0, totalOut = 0;
+        const lows = [];
+        let soonest = Infinity, soonestLabel = '';
+
+        ids.forEach(id => {
+          const svc = state.services[id];
+          const pct = getRemainPct(svc);
+          sumPct += pct;
+          if (pct <= state.alertThreshold) lows.push(`${SERVICE_META[id].name} (${Math.round(pct)}%)`);
+          totalCost += calcApiCost(svc.api);
+          totalIn += svc.api.inputTokens || 0;
+          totalOut += svc.api.outputTokens || 0;
+          if (svc.web.sessionResetAt > Date.now() && svc.web.sessionResetAt < soonest) {
+            soonest = svc.web.sessionResetAt;
+            soonestLabel = `${SERVICE_META[id].name} (${svc.web.sessionWindowHours}시간 세션)`;
+          }
+        });
+
+        document.getElementById('kpiAvgRemain').textContent = `${Math.round(sumPct / 3)}%`;
+        const alertEl = document.getElementById('kpiAlertCount');
+        alertEl.textContent = lows.length ? `경고 ${lows.length}건` : '모두 안정적';
+        alertEl.className = lows.length ? 'text-red' : 'text-green';
+
+        document.getElementById('kpiTotalCost').textContent = `$${totalCost.toFixed(2)}`;
+        const rate = state.krwRate || 1400;
+        document.getElementById('kpiTotalCostKrw').textContent = `약 ₩${Math.round(totalCost * rate).toLocaleString('ko-KR')} ($1 = ₩${rate.toLocaleString('ko-KR')})`;
+        document.getElementById('kpiTotalTokens').textContent = fmtTokens(totalIn + totalOut);
+        document.getElementById('kpiTokenSplit').textContent = `입력 ${fmtTokens(totalIn)} · 출력 ${fmtTokens(totalOut)}`;
+
+        document.getElementById('kpiNextReset').textContent = soonest < Infinity ? fmtCountdown(soonest) : '리셋 완료';
+        document.getElementById('kpiNextResetService').textContent = soonest < Infinity ? soonestLabel : '모든 세션 초기화됨';
+
+        const strip = document.getElementById('alertStrip');
+        if (lows.length) {
+          strip.classList.remove('hidden');
+          document.getElementById('alertStripText').textContent = `잔여 한도 ${state.alertThreshold}% 이하 경고: ${lows.join(', ')} — 공식 대시보드 확인 또는 작업 분산을 권장합니다.`;
+        } else {
+          strip.classList.add('hidden');
+        }
+
+        document.getElementById('headerThresholdVal').textContent = `${state.alertThreshold}%`;
+        document.getElementById('demoBadge').classList.toggle('hidden', !state.isDemoData);
+        document.getElementById('corsNoticeBanner').classList.toggle('hidden', !!state.bannerDismissed);
+      }
+
+      function renderCards() {
+        const grid = document.getElementById('serviceCardsGrid');
+        const ids = ['gemini', 'claude', 'chatgpt'];
+
+        grid.innerHTML = ids.map(id => {
+          const svc = state.services[id];
+          const meta = SERVICE_META[id];
+          const isWeb = svc.mode === 'web';
+          const pct = getRemainPct(svc);
+          const st = getStatus(pct);
+          const filled = Math.round(pct / 10);
+          const cells = Array.from({ length: 10 }, (_, i) => `<div class="battery-cell ${i < filled ? st.bgCls : ''}"></div>`).join('');
+
+          const wkLim = Math.max(1, svc.web.weeklyLimit);
+          const wkPct = Math.min(100, Math.max(0, ((wkLim - svc.web.weeklyUsed) / wkLim) * 100));
+          const wkSt = getStatus(wkPct);
+
+          const apiSpent = calcApiCost(svc.api);
+          const apiRem = Math.max(0, svc.api.creditBudget - apiSpent);
+
+          const body = isWeb ? `
+            <div class="gauge-box">
+              <div class="gauge-top">
+                <span style="font-weight:600;">${svc.web.sessionWindowHours}시간 세션 잔여량</span>
+                <span class="gauge-pct mono ${st.textCls}">${Math.round(pct)}%</span>
+              </div>
+              <div class="battery-wrap">
+                <div class="battery-shell">${cells}</div>
+                <div class="battery-cap"></div>
+              </div>
+              <div class="gauge-meta">
+                <span class="tnum">사용 <strong style="color:var(--text)">${svc.web.sessionUsed}</strong> / ${svc.web.sessionLimit}회</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <span class="mono" data-cd="${id}-s">${fmtCountdown(svc.web.sessionResetAt)}</span>
+                  <button type="button" class="btn btn-xs" data-act="reset-s" data-id="${id}" title="세션 초기화">리셋</button>
+                </div>
+              </div>
+            </div>
+
+            <div style="margin-bottom:12px;">
+              <div style="display:flex;justify-content:space-between;font-size:11px;margin-bottom:5px;color:var(--text-muted);">
+                <span>주간 누적 한도</span>
+                <span class="mono">${svc.web.weeklyUsed} / ${svc.web.weeklyLimit} (${Math.round(wkPct)}% 남음)</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill ${wkSt.bgCls}" style="width:${wkPct}%"></div></div>
+              <div style="text-align:right;font-size:10px;color:var(--text-soft);margin-top:4px;" class="tnum" data-cd="${id}-w">주간 리셋: ${fmtCountdown(svc.web.weeklyResetAt)} 남음</div>
+            </div>
+
+            <div>
+              <div class="quick-row">
+                <span>세션 사용량 빠른 조절</span>
+                <div class="quick-btns">
+                  <button type="button" class="btn btn-xs mono" data-act="add-w" data-id="${id}" data-d="1">+1</button>
+                  <button type="button" class="btn btn-xs mono" data-act="add-w" data-id="${id}" data-d="5">+5</button>
+                  <button type="button" class="btn btn-xs mono" data-act="add-w" data-id="${id}" data-d="10">+10</button>
+                </div>
+              </div>
+              <input type="range" min="0" max="${svc.web.sessionLimit}" value="${Math.min(svc.web.sessionUsed, svc.web.sessionLimit)}" data-act="slide-w" data-id="${id}" aria-label="${meta.name} 세션 사용량 조절" />
+            </div>
+          ` : `
+            <div class="gauge-box">
+              <div class="gauge-top">
+                <span style="font-weight:600;">API 크레딧 잔여량</span>
+                <span class="gauge-pct mono ${st.textCls}">${Math.round(pct)}%</span>
+              </div>
+              <div class="battery-wrap">
+                <div class="battery-shell">${cells}</div>
+                <div class="battery-cap"></div>
+              </div>
+              <div class="gauge-meta tnum">
+                <span>사용 <strong style="color:var(--text)">$${apiSpent.toFixed(2)}</strong> / $${svc.api.creditBudget.toFixed(2)}</span>
+                <span class="${st.textCls}" style="font-weight:700;">잔여 $${apiRem.toFixed(2)}</span>
+              </div>
+            </div>
+
+            <div class="token-grid">
+              <div class="token-box">
+                <div class="token-label">입력 토큰 ($${svc.api.inputPricePer1M}/1M)</div>
+                <div class="token-val mono">${fmtTokens(svc.api.inputTokens)}</div>
+              </div>
+              <div class="token-box">
+                <div class="token-label">출력 토큰 ($${svc.api.outputPricePer1M}/1M)</div>
+                <div class="token-val mono">${fmtTokens(svc.api.outputTokens)}</div>
+              </div>
+            </div>
+
+            <div class="quick-row" style="margin-bottom:0;">
+              <span>토큰 빠른 추가</span>
+              <div class="quick-btns">
+                <button type="button" class="btn btn-xs mono" data-act="add-a" data-id="${id}" data-in="20000" data-out="5000">+25K</button>
+                <button type="button" class="btn btn-xs mono" data-act="add-a" data-id="${id}" data-in="80000" data-out="20000">+100K</button>
+                <button type="button" class="btn btn-xs mono" data-act="add-a" data-id="${id}" data-in="400000" data-out="100000">+500K</button>
+              </div>
+            </div>
+          `;
+
+          const links = meta.links.map(l => `
+            <a href="${l.url}" target="_blank" rel="noopener noreferrer" class="svc-link-btn">
+              <span class="truncate">${l.label}</span>${ICON_EXT}
+            </a>
+          `).join('');
+
+          return `
+            <article class="service-card ${st.cardCls}">
+              <div>
+                <div class="svc-header">
+                  <div class="svc-id">
+                    <div class="svc-icon-box">${BRAND_ICONS[id]}</div>
+                    <div style="min-width:0;">
+                      <div class="svc-name-row">
+                        <h3 class="svc-name">${meta.name}</h3>
+                        <span class="status-pill ${st.pillCls}">${st.label}</span>
+                      </div>
+                      <p class="svc-plan truncate">${esc(isWeb ? svc.planWeb : svc.planApi)}</p>
+                    </div>
+                  </div>
+                  <button type="button" class="btn btn-xs" data-act="edit" data-id="${id}" title="한도 및 단가 수정">${ICON_GEAR}</button>
+                </div>
+
+                <div class="svc-mode-toggle">
+                  <button type="button" class="${isWeb ? 'active' : ''}" data-act="mode" data-id="${id}" data-m="web">웹 구독</button>
+                  <button type="button" class="${!isWeb ? 'active' : ''}" data-act="mode" data-id="${id}" data-m="api">API (토큰/비용)</button>
+                </div>
+
+                ${body}
+              </div>
+              <div class="svc-links">${links}</div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function tickCountdowns() {
+        const ids = ['gemini', 'claude', 'chatgpt'];
+        let soonest = Infinity, soonestLabel = '';
+        ids.forEach(id => {
+          const svc = state.services[id];
+          const sEl = document.querySelector(`[data-cd="${id}-s"]`);
+          if (sEl) sEl.textContent = fmtCountdown(svc.web.sessionResetAt);
+          const wEl = document.querySelector(`[data-cd="${id}-w"]`);
+          if (wEl) wEl.textContent = `주간 리셋: ${fmtCountdown(svc.web.weeklyResetAt)} 남음`;
+          if (svc.web.sessionResetAt > Date.now() && svc.web.sessionResetAt < soonest) {
+            soonest = svc.web.sessionResetAt;
+            soonestLabel = `${SERVICE_META[id].name} (${svc.web.sessionWindowHours}시간 세션)`;
+          }
+        });
+        document.getElementById('kpiNextReset').textContent = soonest < Infinity ? fmtCountdown(soonest) : '리셋 완료';
+        document.getElementById('kpiNextResetService').textContent = soonest < Infinity ? soonestLabel : '모든 세션 초기화됨';
+      }
+
+      // Pure Inline SVG Grouped Bar Chart (Zero external libraries, crisp at any DPI)
+      function renderChart() {
+        const isDaily = state.chartRange === 'daily';
+        const isMsg = state.chartMetric === 'messages';
+        document.getElementById('chartDailyBtn').classList.toggle('active', isDaily);
+        document.getElementById('chartWeeklyBtn').classList.toggle('active', !isDaily);
+        document.getElementById('metricMsgBtn').classList.toggle('active', isMsg);
+        document.getElementById('metricCostBtn').classList.toggle('active', !isMsg);
+
+        const svg = document.getElementById('usageSvgChart');
+        const wrap = document.getElementById('chartWrap');
+        const tooltip = document.getElementById('chartTooltip');
+        const W = Math.max(320, wrap.clientWidth || 620);
+        const H = 280;
+        svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+
+        const labels = isDaily ? state.history.dailyLabels : state.history.weeklyLabels;
+        const src = isDaily
+          ? (isMsg ? state.history.dailyMessages : state.history.dailyCost)
+          : (isMsg ? state.history.weeklyMessages : state.history.weeklyCost);
+
+        const padL = 46, padR = 14, padT = 28, padB = 32;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const allVals = [...src.gemini, ...src.claude, ...src.chatgpt];
+        const rawMax = Math.max(...allVals, isMsg ? 10 : 1);
+        const niceStep = isMsg ? Math.ceil(rawMax / 4 / 5) * 5 || 5 : Math.ceil((rawMax / 4) * 2) / 2 || 0.5;
+        const maxVal = niceStep * 4;
+
+        const textColor = state.theme === 'dark' ? '#94a3b8' : '#64748b';
+        const gridColor = state.theme === 'dark' ? 'rgba(148,163,184,0.14)' : 'rgba(148,163,184,0.28)';
+
+        let parts = [];
+
+        // Legend top right
+        const legItems = [
+          { name: 'Gemini', color: '#3b82f6' },
+          { name: 'Claude', color: '#d97706' },
+          { name: 'ChatGPT', color: '#10b981' }
+        ];
+        legItems.forEach((it, idx) => {
+          const lx = W - 210 + idx * 70;
+          parts.push(`<circle cx="${lx}" cy="11" r="4.5" fill="${it.color}" />`);
+          parts.push(`<text x="${lx + 9}" y="15" font-size="11" font-weight="600" fill="${textColor}">${it.name}</text>`);
+        });
+
+        // Horizontal Grid & Y Labels
+        for (let i = 0; i <= 4; i++) {
+          const val = niceStep * i;
+          const y = padT + plotH - (val / maxVal) * plotH;
+          parts.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="${gridColor}" stroke-width="1" />`);
+          const lbl = isMsg ? `${val}회` : `$${val.toFixed(val % 1 ? 1 : 0)}`;
+          parts.push(`<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="10.5" fill="${textColor}">${lbl}</text>`);
+        }
+
+        // Grouped Bars
+        const n = labels.length;
+        const groupW = plotW / n;
+        const barW = Math.min(20, Math.max(6, (groupW * 0.68) / 3));
+        const gap = 3;
+        const totalBarsW = barW * 3 + gap * 2;
+        const seriesKeys = ['gemini', 'claude', 'chatgpt'];
+        const colors = ['#3b82f6', '#d97706', '#10b981'];
+
+        labels.forEach((lbl, gi) => {
+          const gx = padL + gi * groupW;
+          const startX = gx + (groupW - totalBarsW) / 2;
+
+          seriesKeys.forEach((k, si) => {
+            const v = Number(src[k][gi]) || 0;
+            const bh = Math.max(v > 0 ? 3 : 0, (v / maxVal) * plotH);
+            const bx = startX + si * (barW + gap);
+            const by = padT + plotH - bh;
+            parts.push(`<rect x="${bx}" y="${by}" width="${barW}" height="${bh}" rx="4" fill="${colors[si]}" opacity="0.88" />`);
+          });
+
+          // X label
+          parts.push(`<text x="${gx + groupW / 2}" y="${H - 10}" text-anchor="middle" font-size="11" fill="${textColor}">${lbl}</text>`);
+
+          // Hover hit zone
+          parts.push(`<rect x="${gx}" y="${padT}" width="${groupW}" height="${plotH}" fill="transparent" data-gi="${gi}" style="cursor:pointer;" />`);
+        });
+
+        svg.innerHTML = parts.join('');
+
+        // Interactive Tooltip
+        svg.onmousemove = (e) => {
+          const hit = e.target.closest('rect[data-gi]');
+          if (!hit) {
+            tooltip.classList.add('hidden');
+            return;
+          }
+          const gi = Number(hit.getAttribute('data-gi'));
+          const fmt = v => isMsg ? `${v}회` : `$${Number(v).toFixed(2)}`;
+          tooltip.innerHTML = `
+            <div style="font-weight:700;margin-bottom:4px;border-bottom:1px solid #334155;padding-bottom:3px;">${labels[gi]}</div>
+            <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#60a5fa">● Gemini</span><span class="mono">${fmt(src.gemini[gi])}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#fbbf24">● Claude</span><span class="mono">${fmt(src.claude[gi])}</span></div>
+            <div style="display:flex;justify-content:space-between;gap:12px;"><span style="color:#34d399">● ChatGPT</span><span class="mono">${fmt(src.chatgpt[gi])}</span></div>
+          `;
+          tooltip.classList.remove('hidden');
+          const rect = wrap.getBoundingClientRect();
+          let left = e.clientX - rect.left + 14;
+          if (left + 150 > rect.width) left = e.clientX - rect.left - 155;
+          const top = Math.max(8, e.clientY - rect.top - 40);
+          tooltip.style.left = `${left}px`;
+          tooltip.style.top = `${top}px`;
+        };
+        svg.onmouseleave = () => tooltip.classList.add('hidden');
+
+        document.getElementById('chartSampleNote').textContent = state.isDemoData
+          ? '초기 샘플 데이터가 포함되어 있습니다. 자유롭게 수정하거나 초기화하세요.'
+          : '내 기록 데이터가 브라우저(localStorage)에 자동 저장되고 있습니다.';
+      }
+
+      function renderLogs() {
+        document.querySelectorAll('.filter-pill').forEach(btn => {
+          btn.classList.toggle('active', btn.dataset.filter === state.logFilter);
+        });
+        const list = document.getElementById('recentLogsList');
+        const items = state.logFilter === 'all' ? state.logs : state.logs.filter(l => l.service === state.logFilter);
+
+        if (!items.length) {
+          list.innerHTML = '<div style="padding:28px 0;text-align:center;font-size:12px;color:var(--text-soft);">기록된 사용 내역이 없습니다. 위 양식에서 빠르게 추가해 보세요.</div>';
+          return;
+        }
+
+        list.innerHTML = items.map(it => {
+          const meta = SERVICE_META[it.service] || SERVICE_META.gemini;
+          const txt = it.mode === 'web'
+            ? `웹 +${it.amount}회`
+            : `API ${it.inputK || 0}K / ${it.outputK || 0}K ($${Number(it.cost || 0).toFixed(2)})`;
+          return `
+            <div class="log-item">
+              <div style="min-width:0;flex:1;">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                  <span class="svc-tag ${meta.tagCls}">${meta.name}</span>
+                  <span class="mono" style="font-size:12px;font-weight:700;">${txt}</span>
+                  <span style="font-size:10px;color:var(--text-soft);">${fmtRel(it.ts)}</span>
+                </div>
+                ${it.note ? `<div class="truncate" style="font-size:11px;color:var(--text-muted);margin-top:3px;">${esc(it.note)}</div>` : ''}
+              </div>
+              <button type="button" class="btn btn-xs" data-act="del-log" data-lid="${it.id}" title="기록 삭제">${ICON_TRASH}</button>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function updateLogCostPreview() {
+        const svc = state.services[document.getElementById('logService').value];
+        const inK = Math.max(0, Number(document.getElementById('logInputK').value) || 0);
+        const outK = Math.max(0, Number(document.getElementById('logOutputK').value) || 0);
+        const est = (inK / 1000) * svc.api.inputPricePer1M + (outK / 1000) * svc.api.outputPricePer1M;
+        document.getElementById('logCostPreview').textContent = `$${est.toFixed(3)}`;
+      }
+
+      function renderAll() {
+        renderGlobalModes();
+        renderSummary();
+        renderCards();
+        renderChart();
+        renderLogs();
+        updateLogCostPreview();
+      }
+
+      function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+      function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+      function askConfirm(title, desc, fn) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmDesc').textContent = desc;
+        pendingConfirmAction = fn;
+        openModal('confirmModal');
+      }
+
+      function openEditModal(id) {
+        const svc = state.services[id];
+        if (!svc) return;
+        document.getElementById('editServiceId').value = id;
+        document.getElementById('editModalTitle').textContent = `${SERVICE_META[id].name} 한도 및 단가 설정`;
+        document.getElementById('editPlanWeb').value = svc.planWeb;
+        document.getElementById('editPlanApi').value = svc.planApi;
+        document.getElementById('editSessionUsed').value = svc.web.sessionUsed;
+        document.getElementById('editSessionLimit').value = svc.web.sessionLimit;
+        document.getElementById('editWeeklyUsed').value = svc.web.weeklyUsed;
+        document.getElementById('editWeeklyLimit').value = svc.web.weeklyLimit;
+        document.getElementById('editSessionResetMins').value = Math.max(1, Math.round((svc.web.sessionResetAt - Date.now()) / 60000));
+        document.getElementById('editInputTokensK').value = Math.round(svc.api.inputTokens / 1000);
+        document.getElementById('editOutputTokensK').value = Math.round(svc.api.outputTokens / 1000);
+        document.getElementById('editInputPrice').value = svc.api.inputPricePer1M;
+        document.getElementById('editOutputPrice').value = svc.api.outputPricePer1M;
+        document.getElementById('editCreditBudget').value = svc.api.creditBudget;
+        openModal('editModal');
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(() => showToast('JSON 백업 데이터가 복사되었습니다.')).catch(() => fallbackCopy(text));
+        } else {
+          fallbackCopy(text);
+        }
+      }
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); showToast('JSON 백업 데이터가 복사되었습니다.'); } catch (e) { showToast('복사에 실패했습니다.', 'error'); }
+        ta.remove();
+      }
+
+      function openTipsTab(tab) {
+        const isInstall = tab === 'install';
+        document.getElementById('tipsPanelInstall').classList.toggle('hidden', !isInstall);
+        document.getElementById('tipsPanelAuto').classList.toggle('hidden', isInstall);
+        document.getElementById('tipsTabInstall').classList.toggle('active', isInstall);
+        document.getElementById('tipsTabAuto').classList.toggle('active', !isInstall);
+      }
+
+      function bindEvents() {
+        document.getElementById('themeToggleBtn').addEventListener('click', () => {
+          state.theme = state.theme === 'dark' ? 'light' : 'dark';
+          saveState();
+          applyTheme();
+        });
+
+        function setAllMode(mode) {
+          ['gemini', 'claude', 'chatgpt'].forEach(id => { state.services[id].mode = mode; });
+          saveState();
+          renderAll();
+          showToast(`전체 서비스를 ${mode === 'web' ? '웹 구독' : 'API'} 모드로 전환했습니다.`);
+        }
+        document.getElementById('globalWebBtn').addEventListener('click', () => setAllMode('web'));
+        document.getElementById('globalApiBtn').addEventListener('click', () => setAllMode('api'));
+        document.getElementById('mobileGlobalWebBtn').addEventListener('click', () => setAllMode('web'));
+        document.getElementById('mobileGlobalApiBtn').addEventListener('click', () => setAllMode('api'));
+
+        document.getElementById('dismissBannerBtn').addEventListener('click', () => {
+          state.bannerDismissed = true;
+          saveState();
+          renderSummary();
+        });
+        document.getElementById('bannerTipsLink').addEventListener('click', () => {
+          openTipsTab('auto');
+          openModal('tipsModal');
+        });
+
+        function openSettings() {
+          document.getElementById('thresholdSlider').value = state.alertThreshold;
+          document.getElementById('thresholdSliderValue').textContent = `${state.alertThreshold}%`;
+          document.getElementById('krwRateInput').value = state.krwRate || 1400;
+          openModal('settingsModal');
+        }
+        document.getElementById('openSettingsBtn').addEventListener('click', openSettings);
+        document.getElementById('alertAdjustBtn').addEventListener('click', openSettings);
+        document.getElementById('closeSettingsModal').addEventListener('click', () => closeModal('settingsModal'));
+        document.getElementById('thresholdSlider').addEventListener('input', e => {
+          document.getElementById('thresholdSliderValue').textContent = `${e.target.value}%`;
+        });
+        document.getElementById('saveSettingsBtn').addEventListener('click', () => {
+          state.alertThreshold = Math.min(50, Math.max(5, Number(document.getElementById('thresholdSlider').value) || 20));
+          state.krwRate = Math.max(800, Number(document.getElementById('krwRateInput').value) || 1400);
+          saveState();
+          closeModal('settingsModal');
+          renderAll();
+          showToast(`경고 임계값이 ${state.alertThreshold}%로 저장되었습니다.`);
+        });
+        document.getElementById('exportJsonBtn').addEventListener('click', () => copyText(JSON.stringify(state, null, 2)));
+        document.getElementById('reopenBannerBtn').addEventListener('click', () => {
+          state.bannerDismissed = false;
+          saveState();
+          renderSummary();
+          closeModal('settingsModal');
+          showToast('CORS 안내 배너를 다시 표시합니다.');
+        });
+
+        document.getElementById('openTipsBtn').addEventListener('click', () => { openTipsTab('install'); openModal('tipsModal'); });
+        document.getElementById('tipsTabInstall').addEventListener('click', () => openTipsTab('install'));
+        document.getElementById('tipsTabAuto').addEventListener('click', () => openTipsTab('auto'));
+        document.getElementById('closeTipsModal').addEventListener('click', () => closeModal('tipsModal'));
+        document.getElementById('okTipsModal').addEventListener('click', () => closeModal('tipsModal'));
+
+        const cardsGrid = document.getElementById('serviceCardsGrid');
+        cardsGrid.addEventListener('click', e => {
+          const btn = e.target.closest('button[data-act]');
+          if (!btn) return;
+          const act = btn.dataset.act;
+          const id = btn.dataset.id;
+          const svc = state.services[id];
+          if (!svc) return;
+
+          if (act === 'mode') {
+            svc.mode = btn.dataset.m;
+            saveState();
+            renderAll();
+          } else if (act === 'edit') {
+            openEditModal(id);
+          } else if (act === 'reset-s') {
+            svc.web.sessionUsed = 0;
+            svc.web.sessionResetAt = Date.now() + svc.web.sessionWindowHours * 3600 * 1000;
+            saveState();
+            renderAll();
+            showToast(`${SERVICE_META[id].name} 세션 한도가 초기화되었습니다.`);
+          } else if (act === 'add-w') {
+            const d = Number(btn.dataset.d) || 1;
+            svc.web.sessionUsed += d;
+            svc.web.weeklyUsed += d;
+            state.history.dailyMessages[id][6] += d;
+            state.history.weeklyMessages[id][3] += d;
+            state.logs.unshift({ id: 'log_' + Date.now(), ts: Date.now(), service: id, mode: 'web', amount: d, cost: 0, note: '빠른 추가' });
+            if (state.logs.length > 40) state.logs.pop();
+            saveState();
+            renderAll();
+            showToast(`${SERVICE_META[id].name} 웹 +${d}회 기록됨`);
+          } else if (act === 'add-a') {
+            const addIn = Number(btn.dataset.in) || 0;
+            const addOut = Number(btn.dataset.out) || 0;
+            svc.api.inputTokens += addIn;
+            svc.api.outputTokens += addOut;
+            const cost = (addIn / 1e6) * svc.api.inputPricePer1M + (addOut / 1e6) * svc.api.outputPricePer1M;
+            state.history.dailyCost[id][6] = Number((state.history.dailyCost[id][6] + cost).toFixed(2));
+            state.history.weeklyCost[id][3] = Number((state.history.weeklyCost[id][3] + cost).toFixed(2));
+            state.logs.unshift({ id: 'log_' + Date.now(), ts: Date.now(), service: id, mode: 'api', inputK: Math.round(addIn / 1000), outputK: Math.round(addOut / 1000), cost, note: 'API 토큰 빠른 추가' });
+            if (state.logs.length > 40) state.logs.pop();
+            saveState();
+            renderAll();
+            showToast(`${SERVICE_META[id].name} API +${fmtTokens(addIn + addOut)} ($${cost.toFixed(2)}) 기록됨`);
+          }
+        });
+
+        cardsGrid.addEventListener('input', e => {
+          const sl = e.target.closest('input[data-act="slide-w"]');
+          if (!sl) return;
+          const id = sl.dataset.id;
+          const svc = state.services[id];
+          if (!svc) return;
+          const diff = (Number(sl.value) || 0) - svc.web.sessionUsed;
+          svc.web.sessionUsed = Number(sl.value) || 0;
+          svc.web.weeklyUsed = Math.max(0, svc.web.weeklyUsed + diff);
+          state.history.dailyMessages[id][6] = Math.max(0, state.history.dailyMessages[id][6] + diff);
+          state.history.weeklyMessages[id][3] = Math.max(0, state.history.weeklyMessages[id][3] + diff);
+          saveState();
+          renderSummary();
+          renderChart();
+          renderCards();
+        });
+
+        document.getElementById('closeEditModal').addEventListener('click', () => closeModal('editModal'));
+        document.getElementById('cancelEditModal').addEventListener('click', () => closeModal('editModal'));
+        document.getElementById('editServiceForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const id = document.getElementById('editServiceId').value;
+          const svc = state.services[id];
+          if (!svc) return;
+          svc.planWeb = document.getElementById('editPlanWeb').value.trim() || svc.planWeb;
+          svc.planApi = document.getElementById('editPlanApi').value.trim() || svc.planApi;
+          svc.web.sessionUsed = Math.max(0, Number(document.getElementById('editSessionUsed').value) || 0);
+          svc.web.sessionLimit = Math.max(1, Number(document.getElementById('editSessionLimit').value) || 1);
+          svc.web.weeklyUsed = Math.max(0, Number(document.getElementById('editWeeklyUsed').value) || 0);
+          svc.web.weeklyLimit = Math.max(1, Number(document.getElementById('editWeeklyLimit').value) || 1);
+          svc.web.sessionResetAt = Date.now() + Math.max(1, Number(document.getElementById('editSessionResetMins').value) || 60) * 60000;
+          svc.api.inputTokens = Math.max(0, Number(document.getElementById('editInputTokensK').value) || 0) * 1000;
+          svc.api.outputTokens = Math.max(0, Number(document.getElementById('editOutputTokensK').value) || 0) * 1000;
+          svc.api.inputPricePer1M = Math.max(0, Number(document.getElementById('editInputPrice').value) || 0);
+          svc.api.outputPricePer1M = Math.max(0, Number(document.getElementById('editOutputPrice').value) || 0);
+          svc.api.creditBudget = Math.max(1, Number(document.getElementById('editCreditBudget').value) || 1);
+          saveState();
+          closeModal('editModal');
+          renderAll();
+          showToast(`${SERVICE_META[id].name} 설정이 저장되었습니다.`);
+        });
+
+        document.getElementById('chartDailyBtn').addEventListener('click', () => { state.chartRange = 'daily'; saveState(); renderChart(); });
+        document.getElementById('chartWeeklyBtn').addEventListener('click', () => { state.chartRange = 'weekly'; saveState(); renderChart(); });
+        document.getElementById('metricMsgBtn').addEventListener('click', () => { state.chartMetric = 'messages'; saveState(); renderChart(); });
+        document.getElementById('metricCostBtn').addEventListener('click', () => { state.chartMetric = 'cost'; saveState(); renderChart(); });
+
+        document.getElementById('resetDemoBtn').addEventListener('click', () => {
+          askConfirm('데모 데이터로 복원할까요?', '현재 저장된 사용량과 기록이 초기 샘플 데이터로 교체됩니다.', () => {
+            const t = state.theme;
+            state = buildDemoState();
+            state.theme = t;
+            saveState();
+            renderAll();
+            showToast('초기 데모 데이터로 복원되었습니다.');
+          });
+        });
+        document.getElementById('clearAllBtn').addEventListener('click', () => {
+          askConfirm('모든 사용량 데이터를 비울까요?', '3개 서비스의 사용량, 그래프, 최근 기록이 모두 0으로 초기화됩니다.', () => {
+            state = buildEmptyState(state.theme, state.alertThreshold, state.krwRate);
+            saveState();
+            renderAll();
+            showToast('모든 데이터가 초기화되었습니다.');
+          });
+        });
+
+        document.getElementById('confirmCancelBtn').addEventListener('click', () => { pendingConfirmAction = null; closeModal('confirmModal'); });
+        document.getElementById('confirmOkBtn').addEventListener('click', () => {
+          if (typeof pendingConfirmAction === 'function') pendingConfirmAction();
+          pendingConfirmAction = null;
+          closeModal('confirmModal');
+        });
+
+        const logModeEl = document.getElementById('logMode');
+        logModeEl.addEventListener('change', () => {
+          const isWeb = logModeEl.value === 'web';
+          document.getElementById('logWebFields').classList.toggle('hidden', !isWeb);
+          document.getElementById('logApiFields').classList.toggle('hidden', isWeb);
+          updateLogCostPreview();
+        });
+        document.getElementById('logService').addEventListener('change', updateLogCostPreview);
+        document.getElementById('logInputK').addEventListener('input', updateLogCostPreview);
+        document.getElementById('logOutputK').addEventListener('input', updateLogCostPreview);
+
+        document.getElementById('quickLogForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const svcId = document.getElementById('logService').value;
+          const mode = document.getElementById('logMode').value;
+          const note = document.getElementById('logNote').value.trim();
+          const svc = state.services[svcId];
+          if (!svc) return;
+
+          if (mode === 'web') {
+            const amount = Math.max(1, Number(document.getElementById('logMessages').value) || 1);
+            svc.web.sessionUsed += amount;
+            svc.web.weeklyUsed += amount;
+            state.history.dailyMessages[svcId][6] += amount;
+            state.history.weeklyMessages[svcId][3] += amount;
+            state.logs.unshift({ id: 'log_' + Date.now(), ts: Date.now(), service: svcId, mode: 'web', amount, cost: 0, note });
+            showToast(`${SERVICE_META[svcId].name} 웹 +${amount}회 기록되었습니다.`);
+          } else {
+            const inK = Math.max(0, Number(document.getElementById('logInputK').value) || 0);
+            const outK = Math.max(0, Number(document.getElementById('logOutputK').value) || 0);
+            if (inK === 0 && outK === 0) { showToast('입력 또는 출력 토큰 값을 입력해 주세요.', 'warn'); return; }
+            const cost = (inK / 1000) * svc.api.inputPricePer1M + (outK / 1000) * svc.api.outputPricePer1M;
+            svc.api.inputTokens += inK * 1000;
+            svc.api.outputTokens += outK * 1000;
+            state.history.dailyCost[svcId][6] = Number((state.history.dailyCost[svcId][6] + cost).toFixed(2));
+            state.history.weeklyCost[svcId][3] = Number((state.history.weeklyCost[svcId][3] + cost).toFixed(2));
+            state.logs.unshift({ id: 'log_' + Date.now(), ts: Date.now(), service: svcId, mode: 'api', inputK: inK, outputK: outK, cost, note });
+            showToast(`${SERVICE_META[svcId].name} API ($${cost.toFixed(2)}) 기록되었습니다.`);
+          }
+          if (state.logs.length > 40) state.logs.pop();
+          document.getElementById('logNote').value = '';
+          state.isDemoData = false;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('logFilterGroup').addEventListener('click', e => {
+          const btn = e.target.closest('.filter-pill');
+          if (!btn) return;
+          state.logFilter = btn.dataset.filter;
+          saveState();
+          renderLogs();
+        });
+
+        document.getElementById('recentLogsList').addEventListener('click', e => {
+          const btn = e.target.closest('button[data-act="del-log"]');
+          if (!btn) return;
+          state.logs = state.logs.filter(l => l.id !== btn.dataset.lid);
+          saveState();
+          renderLogs();
+          showToast('기록이 삭제되었습니다.');
+        });
+
+        ['editModal', 'settingsModal', 'tipsModal', 'confirmModal'].forEach(mid => {
+          document.getElementById(mid).addEventListener('click', e => {
+            if (e.target.id === mid) closeModal(mid);
+          });
+        });
+
+        window.addEventListener('resize', renderChart);
+      }
+
+      state = loadState();
+      bindEvents();
+      applyTheme();
+      renderAll();
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      countdownTimer = setInterval(tickCountdowns, 1000);
+
+      // PWA Service Worker registration & Android install prompt
+      if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+      }
+
+      let deferredInstallPrompt = null;
+      const installBtn = document.getElementById('pwaInstallBtn');
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (installBtn) installBtn.classList.remove('hidden');
+      });
+      if (installBtn) {
+        installBtn.addEventListener('click', () => {
+          if (!deferredInstallPrompt) return;
+          deferredInstallPrompt.prompt();
+          deferredInstallPrompt.userChoice.then(() => {
+            deferredInstallPrompt = null;
+            installBtn.classList.add('hidden');
+          }).catch(() => {});
+        });
+      }
+      window.addEventListener('appinstalled', () => {
+        if (installBtn) installBtn.classList.add('hidden');
+        showToast('AI 사용량 대시보드 앱이 설치되었습니다!');
+      });
+    })();
+  </script>
+</body>
+</html>
